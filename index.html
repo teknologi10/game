@@ -1,0 +1,2837 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Block Coding Game</title>
+    <script src="/_sdk/data_sdk.js"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .app-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-color, #f8fafc);
+            color: var(--text-color, #1e293b);
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            background: var(--surface-color, #ffffff);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary-color, #3b82f6);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color, #3b82f6);
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color, #3b82f6);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color, #2563eb);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--surface-color, #ffffff);
+            color: var(--text-color, #1e293b);
+            border: 2px solid var(--primary-color, #3b82f6);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary-color, #3b82f6);
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            height: calc(100% - 80px);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: var(--surface-color, #ffffff);
+            border-right: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .level-selector {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .level-btn {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            position: relative;
+            font-size: 0.9rem;
+            min-height: 40px;
+        }
+
+        .level-selector-btn {
+            background: var(--primary-color, #3b82f6);
+            color: white;
+            border: none;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .level-selector-btn:hover {
+            background: var(--secondary-color, #2563eb);
+        }
+
+        .level-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 1rem;
+        }
+
+        .level-modal-content {
+            background: var(--surface-color, #ffffff);
+            padding: 2rem;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .level-modal-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .level-modal-btn {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            position: relative;
+            font-size: 1rem;
+            min-height: 50px;
+        }
+
+        .level-btn.completed {
+            background: #10b981;
+            color: white;
+        }
+
+        .level-btn.current {
+            background: var(--primary-color, #3b82f6);
+            color: white;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+
+        .level-btn.locked {
+            background: #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .blocks-panel {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .block-category {
+            margin-bottom: 1rem;
+        }
+
+        .category-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: var(--primary-color, #3b82f6);
+        }
+
+        .block {
+            background: var(--primary-color, #3b82f6);
+            color: white;
+            padding: 0.75rem 1rem;
+            margin: 0.5rem 0;
+            border-radius: 8px;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+
+        .block:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .block.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+
+        .block.condition {
+            background: #f59e0b;
+            border-radius: 12px;
+        }
+
+        .block.action {
+            background: #10b981;
+        }
+
+        .block.variable {
+            background: #8b5cf6;
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .workspace-header {
+            background: var(--surface-color, #ffffff);
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .level-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .level-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        .level-description {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .workspace-content {
+            flex: 1;
+            display: flex;
+        }
+
+        .code-editor {
+            flex: 1;
+            background: var(--bg-color, #f8fafc);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drop-zone {
+            height: 100%;
+            padding: 2rem;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            margin: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            min-height: 300px;
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--primary-color, #3b82f6);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .drop-zone.has-blocks {
+            justify-content: flex-start;
+            align-items: stretch;
+        }
+
+        .dropped-block {
+            background: var(--primary-color, #3b82f6);
+            color: white;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .dropped-block.condition {
+            background: #f59e0b;
+            border-radius: 12px;
+        }
+
+        .dropped-block.action {
+            background: #10b981;
+        }
+
+        .dropped-block.variable {
+            background: #8b5cf6;
+        }
+
+        .block-connector {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: inherit;
+            border-radius: 50%;
+            border: 3px solid white;
+        }
+
+        .preview-panel {
+            width: 300px;
+            background: var(--surface-color, #ffffff);
+            border-left: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: bold;
+            color: var(--primary-color, #3b82f6);
+        }
+
+        .preview-content {
+            flex: 1;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .character {
+            width: 60px;
+            height: 60px;
+            background: var(--primary-color, #3b82f6);
+            border-radius: 50%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+
+        .scenario-display {
+            background: var(--surface-color, #ffffff);
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .scenario-title {
+            font-weight: bold;
+            color: var(--primary-color, #3b82f6);
+            margin-bottom: 0.5rem;
+        }
+
+        .scenario-text {
+            color: var(--text-color, #1e293b);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            line-height: 1.4;
+        }
+
+        .scenario-visual {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem;
+            background: var(--bg-color, #f8fafc);
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .visual-item {
+            font-size: 3rem;
+            transition: all 0.5s ease;
+        }
+
+        .visual-status {
+            font-size: 0.8rem;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .execution-log {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-title {
+            font-weight: bold;
+            color: var(--primary-color, #3b82f6);
+            margin-bottom: 0.5rem;
+        }
+
+        .log-content {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #475569;
+        }
+
+        .log-item {
+            padding: 0.25rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-item.success {
+            color: #059669;
+        }
+
+        .log-item.error {
+            color: #dc2626;
+        }
+
+        .hint-panel {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .hint-title {
+            font-weight: bold;
+            color: #92400e;
+            margin-bottom: 0.5rem;
+        }
+
+        .hint-text {
+            color: #92400e;
+            font-size: 0.9rem;
+        }
+
+        .success-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes modalSlideUp {
+            from {
+                transform: translateY(50px) scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes starPop {
+            0% {
+                transform: scale(0);
+            }
+
+            50% {
+                transform: scale(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes confetti {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+            }
+
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 3rem 2rem;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            animation: modalSlideUp 0.4s ease-out;
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border-radius: 24px;
+        }
+
+        .modal-content>* {
+            position: relative;
+            z-index: 1;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            animation: starPop 0.6s ease-out 0.2s both;
+        }
+
+        .success-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .success-subtitle {
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .stars {
+            font-size: 2.5rem;
+            margin: 1.5rem 0;
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .star {
+            animation: starPop 0.4s ease-out both;
+        }
+
+        .star:nth-child(1) {
+            animation-delay: 0.4s;
+        }
+
+        .star:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+
+        .star:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+
+        .level-stats {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+        }
+
+        .confetti-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd700;
+            animation: confetti 3s linear infinite;
+        }
+
+        .completion-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(15px);
+            animation: modalFadeIn 0.5s ease-out;
+        }
+
+        .completion-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 4rem 3rem;
+            border-radius: 32px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            animation: modalSlideUp 0.6s ease-out;
+        }
+
+        .completion-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border-radius: 32px;
+        }
+
+        .completion-content>* {
+            position: relative;
+            z-index: 1;
+        }
+
+        .completion-trophy {
+            font-size: 6rem;
+            margin-bottom: 1.5rem;
+            animation: starPop 0.8s ease-out 0.3s both;
+        }
+
+        .completion-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .completion-message {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.95;
+            line-height: 1.6;
+        }
+
+        .achievement-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .achievement-item {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 1.5rem 1rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .achievement-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .achievement-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .achievement-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 0.25rem;
+        }
+
+        .dark-mode {
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --text-color: #f1f5f9;
+            --primary-color: #3b82f6;
+            --secondary-color: #2563eb;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: 2px solid var(--primary-color, #3b82f6);
+            color: var(--primary-color, #3b82f6);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .theme-toggle:hover {
+            background: var(--primary-color, #3b82f6);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 0.75rem 1rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+
+            .logo {
+                font-size: 1.2rem;
+            }
+
+            .controls {
+                gap: 0.5rem;
+            }
+
+            .btn {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.85rem;
+            }
+
+            .main-content {
+                flex-direction: column;
+                height: calc(100% - 70px);
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 180px;
+                border-right: none;
+                border-bottom: 2px solid #e2e8f0;
+            }
+
+            .level-selector {
+                padding: 0.75rem;
+            }
+
+            .level-selector-btn {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.85rem;
+                margin-bottom: 0.75rem;
+            }
+
+            .blocks-panel {
+                padding: 0.75rem;
+                height: calc(100% - 80px);
+                overflow-y: auto;
+            }
+
+            .block-category {
+                margin-bottom: 0.75rem;
+            }
+
+            .category-title {
+                font-size: 0.9rem;
+                margin-bottom: 0.4rem;
+            }
+
+            .block {
+                padding: 0.6rem 0.8rem;
+                margin: 0.4rem 0;
+                font-size: 0.85rem;
+                border-radius: 6px;
+            }
+
+            .workspace {
+                flex: 1;
+                min-height: 0;
+            }
+
+            .workspace-header {
+                padding: 0.75rem;
+            }
+
+            .level-info {
+                flex: 1;
+            }
+
+            .level-title {
+                font-size: 1.1rem;
+            }
+
+            .level-description {
+                font-size: 0.85rem;
+            }
+
+            .workspace-content {
+                flex-direction: column;
+                height: calc(100% - 70px);
+            }
+
+            .code-editor {
+                flex: 1;
+                min-height: 200px;
+            }
+
+            .drop-zone {
+                margin: 0.75rem;
+                padding: 1rem;
+                min-height: 150px;
+                border-radius: 8px;
+            }
+
+            .drop-zone div {
+                font-size: 0.9rem !important;
+            }
+
+            .drop-zone div:first-child {
+                font-size: 2rem !important;
+                margin-bottom: 0.75rem !important;
+            }
+
+            .dropped-block {
+                padding: 0.75rem;
+                margin: 0.4rem 0;
+                font-size: 0.85rem;
+                border-radius: 6px;
+            }
+
+            .preview-panel {
+                width: 100%;
+                height: 250px;
+                border-left: none;
+                border-top: 2px solid #e2e8f0;
+            }
+
+            .preview-header {
+                padding: 0.75rem;
+                font-size: 0.9rem;
+            }
+
+            .preview-content {
+                padding: 0.75rem;
+                gap: 0.75rem;
+                height: calc(100% - 50px);
+                overflow-y: auto;
+            }
+
+            .scenario-display {
+                padding: 0.75rem;
+                margin-bottom: 0.75rem;
+            }
+
+            .scenario-title {
+                font-size: 0.9rem;
+                margin-bottom: 0.4rem;
+            }
+
+            .scenario-text {
+                font-size: 0.8rem;
+                margin-bottom: 0.75rem;
+                line-height: 1.3;
+            }
+
+            .scenario-visual {
+                padding: 0.75rem;
+                gap: 0.4rem;
+            }
+
+            .visual-item {
+                font-size: 2rem;
+            }
+
+            .visual-status {
+                font-size: 0.75rem;
+            }
+
+            .execution-log {
+                padding: 0.75rem;
+                margin-bottom: 0.75rem;
+                max-height: 120px;
+                font-size: 0.8rem;
+            }
+
+            .log-title {
+                font-size: 0.85rem;
+                margin-bottom: 0.4rem;
+            }
+
+            .log-content {
+                font-size: 0.75rem;
+            }
+
+            .hint-panel {
+                padding: 0.75rem;
+                margin-top: 0.75rem;
+            }
+
+            .hint-title {
+                font-size: 0.85rem;
+                margin-bottom: 0.4rem;
+            }
+
+            .hint-text {
+                font-size: 0.8rem;
+            }
+
+            .level-modal-content {
+                padding: 1.5rem;
+                margin: 0.75rem;
+                max-height: 70vh;
+            }
+
+            .level-modal-grid {
+                gap: 0.5rem;
+                margin: 0.75rem 0;
+            }
+
+            .level-modal-btn {
+                min-height: 40px;
+                font-size: 0.9rem;
+            }
+
+            .modal-content {
+                padding: 1.5rem;
+                margin: 1rem;
+                max-width: 90%;
+            }
+
+            .character {
+                width: 50px;
+                height: 50px;
+                font-size: 1.5rem;
+            }
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            display: none;
+        }
+
+        .dropped-block:hover .delete-btn {
+            display: block;
+        }
+    </style>
+    <style>
+        @view-transition {
+            navigation: auto;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+</head>
+
+<body>
+    <div class="app-container" id="app">
+        <header class="header">
+            <div class="logo"><span>🧩</span> <span id="gameTitle">Block Coding Game</span>
+            </div>
+            <div class="controls"><button class="btn btn-primary" id="runBtn"> <span>▶️</span> <span>Jalankan</span>
+                </button> <button class="btn btn-secondary" id="resetBtn"> <span>🔄</span> <span>Reset</span> </button>
+                <button class="theme-toggle" id="themeToggle"> <span id="themeIcon">🌙</span> </button>
+            </div>
+        </header>
+        <main class="main-content">
+            <aside class="sidebar">
+                <div class="level-selector"><button class="level-selector-btn" id="levelSelectorBtn"> 📋 Pilih Level
+                        (Level <span id="currentLevelNum">1</span>) </button>
+                </div>
+                <div class="blocks-panel" id="blocksPanel">
+                    <div class="block-category">
+                        <div class="category-title">
+                            Kondisi
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_lampu_mati"><span>💡</span> Jika
+                            lampu mati
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_hujan"><span>🌧️</span> Jika hujan
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_lapar"><span>😋</span> Jika lapar
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_pintu_terkunci"><span>🔒</span> Jika
+                            pintu terkunci
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_baterai_habis"><span>🔋</span> Jika
+                            baterai habis
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_haus"><span>🥤</span> Jika haus
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_dingin"><span>🥶</span> Jika dingin
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_sepatu_kotor"><span>👟</span> Jika
+                            sepatu kotor
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_alarm_berbunyi"><span>⏰</span> Jika
+                            alarm berbunyi
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_sampah_penuh"><span>🗑️</span> Jika
+                            sampah penuh
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_teman_sedih"><span>😢</span> Jika
+                            teman sedih
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_ada_pr"><span>📚</span> Jika ada PR
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_cuaca_panas"><span>☀️</span> Jika
+                            cuaca panas
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_uang_habis"><span>💰</span> Jika
+                            uang habis
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_buku_hilang"><span>📖</span> Jika
+                            buku hilang
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_sakit_perut"><span>🤢</span> Jika
+                            sakit perut
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_wifi_lemot"><span>📶</span> Jika
+                            wifi lemot
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_makanan_basi"><span>🤮</span> Jika
+                            makanan basi
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_terlambat"><span>⏰</span> Jika
+                            terlambat
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_lupa_kunci"><span>🔑</span> Jika
+                            lupa kunci
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_hujan_deras"><span>🌧️</span> Jika
+                            hujan deras
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_nilai_jelek"><span>📉</span> Jika
+                            nilai jelek
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_teman_bertengkar"><span>😠</span>
+                            Jika teman bertengkar
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_komputer_hang"><span>💻</span> Jika
+                            komputer hang
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_ortu_marah"><span>😡</span> Jika
+                            orang tua marah
+                        </div>
+                        <div class="block condition" draggable="true" data-type="if_ujian_besok"><span>📝</span> Jika
+                            ujian besok
+                        </div>
+                        <div class="block condition" draggable="true" data-type="else"><span>🔄</span> Selain itu...
+                        </div>
+                    </div>
+                    <div class="block-category">
+                        <div class="category-title">
+                            Aksi
+                        </div>
+                        <div class="block action" draggable="true" data-type="nyalakan_lampu"><span>💡</span> Nyalakan
+                            lampu
+                        </div>
+                        <div class="block action" draggable="true" data-type="bawa_payung"><span>☂️</span> Bawa payung
+                        </div>
+                        <div class="block action" draggable="true" data-type="makan_siang"><span>🍽️</span> Makan siang
+                        </div>
+                        <div class="block action" draggable="true" data-type="gunakan_kunci"><span>🔑</span> Gunakan
+                            kunci
+                        </div>
+                        <div class="block action" draggable="true" data-type="charge_hp"><span>🔌</span> Charge HP
+                        </div>
+                        <div class="block action" draggable="true" data-type="minum_teh_hangat"><span>🍵</span> Minum
+                            teh hangat
+                        </div>
+                        <div class="block action" draggable="true" data-type="cuci_sepatu"><span>🧽</span> Cuci sepatu
+                        </div>
+                        <div class="block action" draggable="true" data-type="pakai_langsung"><span>👟</span> Pakai
+                            langsung
+                        </div>
+                        <div class="block action" draggable="true" data-type="bangun_tidur"><span>🛏️</span> Bangun
+                            tidur
+                        </div>
+                        <div class="block action" draggable="true" data-type="buang_sampah"><span>🗑️</span> Buang
+                            sampah
+                        </div>
+                        <div class="block action" draggable="true" data-type="hibur_teman"><span>🤗</span> Hibur teman
+                        </div>
+                        <div class="block action" draggable="true" data-type="kerjakan_pr"><span>✏️</span> Kerjakan PR
+                        </div>
+                        <div class="block action" draggable="true" data-type="main_game"><span>🎮</span> Main game
+                        </div>
+                        <div class="block action" draggable="true" data-type="pakai_topi"><span>👒</span> Pakai topi
+                        </div>
+                        <div class="block action" draggable="true" data-type="minum_air"><span>💧</span> Minum air
+                        </div>
+                        <div class="block action" draggable="true" data-type="minta_ortu"><span>👨‍👩‍👧‍👦</span> Minta
+                            ke orang tua
+                        </div>
+                        <div class="block action" draggable="true" data-type="cari_di_tas"><span>🎒</span> Cari di tas
+                        </div>
+                        <div class="block action" draggable="true" data-type="cari_di_kamar"><span>🏠</span> Cari di
+                            kamar
+                        </div>
+                        <div class="block action" draggable="true" data-type="minum_obat"><span>💊</span> Minum obat
+                        </div>
+                        <div class="block action" draggable="true" data-type="istirahat"><span>😴</span> Istirahat
+                        </div>
+                        <div class="block action" draggable="true" data-type="restart_router"><span>🔄</span> Restart
+                            router
+                        </div>
+                        <div class="block action" draggable="true" data-type="lanjut_browsing"><span>🌐</span> Lanjut
+                            browsing
+                        </div>
+                        <div class="block action" draggable="true" data-type="jangan_makan"><span>🚫</span> Jangan
+                            dimakan
+                        </div>
+                        <div class="block action" draggable="true" data-type="naik_ojek"><span>🏍️</span> Naik ojek
+                        </div>
+                        <div class="block action" draggable="true" data-type="jalan_kaki"><span>🚶</span> Jalan kaki
+                        </div>
+                        <div class="block action" draggable="true" data-type="hubungi_keluarga"><span>📞</span> Hubungi
+                            keluarga
+                        </div>
+                        <div class="block action" draggable="true" data-type="tunggu_reda"><span>⏳</span> Tunggu reda
+                        </div>
+                        <div class="block action" draggable="true" data-type="pulang_sekarang"><span>🏃</span> Pulang
+                            sekarang
+                        </div>
+                        <div class="block action" draggable="true" data-type="belajar_giat"><span>📚</span> Belajar
+                            lebih giat
+                        </div>
+                        <div class="block action" draggable="true" data-type="damaikan"><span>🤝</span> Damaikan
+                        </div>
+                        <div class="block action" draggable="true" data-type="main_bersama"><span>🎉</span> Main bersama
+                        </div>
+                        <div class="block action" draggable="true" data-type="restart_komputer"><span>🔄</span> Restart
+                            komputer
+                        </div>
+                        <div class="block action" draggable="true" data-type="minta_maaf"><span>🙏</span> Minta maaf
+                        </div>
+                        <div class="block action" draggable="true" data-type="perbaiki_kesalahan"><span>✅</span>
+                            Perbaiki kesalahan
+                        </div>
+                        <div class="block action" draggable="true" data-type="belajar_malam"><span>📖</span> Belajar
+                            malam ini
+                        </div>
+                    </div>
+                    <div class="block-category">
+                        <div class="category-title">
+                            Logika
+                        </div>
+                        <div class="block variable" draggable="true" data-type="and"><span>➕</span> DAN
+                        </div>
+                        <div class="block variable" draggable="true" data-type="or"><span>🔀</span> ATAU
+                        </div>
+                        <div class="block variable" draggable="true" data-type="not"><span>❌</span> TIDAK
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            <section class="workspace">
+                <div class="workspace-header">
+                    <div class="level-info">
+                        <div class="level-title" id="levelTitle">
+                            Level 1: Langkah Pertama
+                        </div>
+                        <div class="level-description" id="levelDescription">
+                            Pindahkan karakter ke tujuan
+                        </div>
+                    </div>
+                    <div class="controls"><button class="btn btn-secondary" id="hintBtn"> <span>💡</span>
+                            <span>Petunjuk</span> </button>
+                    </div>
+                </div>
+                <div class="workspace-content">
+                    <div class="code-editor">
+                        <div class="drop-zone" id="dropZone">
+                            <div style="text-align: center; color: #64748b;">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;">
+                                    🎯
+                                </div>
+                                <div style="font-size: 1.2rem; margin-bottom: 0.5rem;">
+                                    Seret atau klik blok kode
+                                </div>
+                                <div style="font-size: 0.9rem;">
+                                    Susun blok untuk menyelesaikan tantangan
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="preview-panel">
+                        <div class="preview-header">
+                            Preview &amp; Simulasi
+                        </div>
+                        <div class="preview-content">
+                            <div class="scenario-display" id="scenarioDisplay">
+                                <div class="scenario-title" id="scenarioTitle">
+                                    Skenario:
+                                </div>
+                                <div class="scenario-text" id="scenarioText">
+                                    Pilih level untuk melihat skenario
+                                </div>
+                                <div class="scenario-visual" id="scenarioVisual">
+                                    <div class="visual-item" id="visualItem">
+                                        🏠
+                                    </div>
+                                    <div class="visual-status" id="visualStatus">
+                                        Siap memulai
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="execution-log" id="executionLog" style="display: none;">
+                                <div class="log-title">
+                                    📋 Eksekusi Kode:
+                                </div>
+                                <div class="log-content" id="logContent"></div>
+                            </div>
+                            <div class="hint-panel" id="hintPanel" style="display: none;">
+                                <div class="hint-title">
+                                    💡 Petunjuk
+                                </div>
+                                <div class="hint-text" id="hintText"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <div class="success-modal" id="successModal" style="display: none;">
+        <div class="modal-content">
+            <div class="confetti-container" id="confettiContainer"></div>
+            <div class="success-icon">
+                🎉
+            </div>
+            <div class="success-title">
+                Luar Biasa!
+            </div>
+            <div class="success-subtitle" id="successMessage">
+                Kamu berhasil menyelesaikan level ini!
+            </div>
+            <div class="stars" id="starsDisplay"><span class="star">⭐</span> <span class="star">⭐</span> <span
+                    class="star">⭐</span>
+            </div>
+            <div class="level-stats" id="levelStats">
+                <div class="stat-item"><span>📊 Efisiensi Kode:</span> <span id="efficiencyText">100%</span>
+                </div>
+                <div class="stat-item"><span>⚡ Waktu Eksekusi:</span> <span id="executionTime">2.4s</span>
+                </div>
+                <div class="stat-item"><span>🎯 Akurasi:</span> <span id="accuracyText">Perfect!</span>
+                </div>
+            </div><button class="btn btn-primary" id="nextLevelBtn" style="
+                background: rgba(255,255,255,0.2);
+                border: 2px solid rgba(255,255,255,0.3);
+                color: white;
+                padding: 1rem 2rem;
+                border-radius: 12px;
+                font-size: 1.1rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                backdrop-filter: blur(10px);
+            " onmouseover="this.style.background='rgba(255,255,255,0.3)'"
+                onmouseout="this.style.background='rgba(255,255,255,0.2)'"> Level Selanjutnya → </button>
+        </div>
+    </div>
+    <div class="completion-modal" id="completionModal" style="display: none;">
+        <div class="completion-content">
+            <div class="confetti-container" id="completionConfetti"></div>
+            <div class="completion-trophy">
+                🏆
+            </div>
+            <div class="completion-title">
+                Selamat!
+            </div>
+            <div class="completion-message">
+                Kamu telah menyelesaikan semua 25 level Block Coding Game!<br>
+                Kemampuan logika dan pemrogramanmu sudah sangat berkembang.
+            </div>
+            <div class="achievement-grid" id="achievementGrid">
+                <div class="achievement-item">
+                    <div class="achievement-icon">
+                        🎯
+                    </div>
+                    <div class="achievement-label">
+                        Level Selesai
+                    </div>
+                    <div class="achievement-value">
+                        25/25
+                    </div>
+                </div>
+                <div class="achievement-item">
+                    <div class="achievement-icon">
+                        ⭐
+                    </div>
+                    <div class="achievement-label">
+                        Total Bintang
+                    </div>
+                    <div class="achievement-value" id="totalStarsAchievement">
+                        75
+                    </div>
+                </div>
+                <div class="achievement-item">
+                    <div class="achievement-icon">
+                        🧠
+                    </div>
+                    <div class="achievement-label">
+                        Skill Level
+                    </div>
+                    <div class="achievement-value">
+                        Expert
+                    </div>
+                </div>
+                <div class="achievement-item">
+                    <div class="achievement-icon">
+                        🚀
+                    </div>
+                    <div class="achievement-label">
+                        Status
+                    </div>
+                    <div class="achievement-value">
+                        Master
+                    </div>
+                </div>
+            </div><button onclick="closeCompletionModal(); playSound('click');" style="
+                background: rgba(255,255,255,0.2);
+                border: 2px solid rgba(255,255,255,0.3);
+                color: white;
+                padding: 1rem 2rem;
+                border-radius: 12px;
+                font-size: 1.1rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                backdrop-filter: blur(10px);
+                margin-top: 1rem;
+            " onmouseover="this.style.background='rgba(255,255,255,0.3)'"
+                onmouseout="this.style.background='rgba(255,255,255,0.2)'"> 🎉 Luar Biasa! </button>
+        </div>
+    </div>
+    <div class="level-modal" id="levelModal" style="display: none;">
+        <div class="level-modal-content">
+            <h3 style="margin: 0 0 1rem 0; color: var(--primary-color, #3b82f6); text-align: center;">🎯 Pilih Level
+            </h3>
+            <div class="level-modal-grid" id="levelModalGrid"></div><button
+                onclick="closeLevelModal(); playSound('click');" style="
+                background: var(--secondary-color, #2563eb);
+                color: white;
+                border: none;
+                padding: 0.75rem 1.5rem;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: 500;
+                width: 100%;
+                margin-top: 1rem;
+            ">Tutup</button>
+        </div>
+    </div>
+    <script>
+        // Game state
+        let currentLevel = 1;
+        let gameData = [];
+        let droppedBlocks = [];
+        let isRunning = false;
+
+        // Default configuration
+        const defaultConfig = {
+            game_title: "Block Coding Game",
+            welcome_message: "Learn coding with blocks!",
+            primary_color: "#3b82f6",
+            surface_color: "#ffffff",
+            text_color: "#1e293b",
+            bg_color: "#f8fafc",
+            secondary_color: "#2563eb"
+        };
+
+        // Level definitions with real-life scenarios (Easy to Hard)
+        const levels = [
+            // MUDAH (1-5): Kondisi sederhana + 1 aksi
+            {
+                id: 1,
+                title: "Lampu Kamar",
+                description: "Jika lampu mati, maka nyalakan lampu",
+                scenario: "Kamu masuk kamar dan lampu sedang mati",
+                hint: "Gunakan blok 'Jika lampu mati' kemudian 'Nyalakan lampu'",
+                solution: ['if_lampu_mati', 'nyalakan_lampu'],
+                visual: { icon: '💡', status: 'Lampu sedang mati' }
+            },
+            {
+                id: 2,
+                title: "Cuaca Hujan",
+                description: "Jika hujan, maka bawa payung",
+                scenario: "Kamu mau keluar rumah dan di luar sedang hujan",
+                hint: "Periksa cuaca dulu, jika hujan maka bawa payung",
+                solution: ['if_hujan', 'bawa_payung'],
+                visual: { icon: '🌧️', status: 'Cuaca sedang hujan' }
+            },
+            {
+                id: 3,
+                title: "Lapar Siang",
+                description: "Jika lapar, maka makan siang",
+                scenario: "Sudah jam 12 siang dan perutmu berbunyi",
+                hint: "Dengarkan tubuhmu, jika lapar maka waktunya makan",
+                solution: ['if_lapar', 'makan_siang'],
+                visual: { icon: '😋', status: 'Perut sedang lapar' }
+            },
+            {
+                id: 4,
+                title: "Pintu Terkunci",
+                description: "Jika pintu terkunci, maka gunakan kunci",
+                scenario: "Kamu sampai di rumah dan pintu terkunci",
+                hint: "Cek pintu dulu, jika terkunci maka gunakan kunci",
+                solution: ['if_pintu_terkunci', 'gunakan_kunci'],
+                visual: { icon: '🔒', status: 'Pintu terkunci' }
+            },
+            {
+                id: 5,
+                title: "HP Lowbat",
+                description: "Jika baterai habis, maka charge HP",
+                scenario: "HP menunjukkan baterai 5% dan muncul notifikasi",
+                hint: "Lihat indikator baterai, jika habis maka segera charge",
+                solution: ['if_baterai_habis', 'charge_hp'],
+                visual: { icon: '🔋', status: 'Baterai 5%' }
+            },
+
+            // SEDANG (6-10): Kondisi + else
+            {
+                id: 6,
+                title: "Sepatu Kotor",
+                description: "Jika sepatu kotor, maka cuci sepatu, selain itu pakai langsung",
+                scenario: "Kamu mau pakai sepatu untuk keluar",
+                hint: "Cek kondisi sepatu, jika kotor cuci dulu, jika tidak langsung pakai",
+                solution: ['if_sepatu_kotor', 'cuci_sepatu', 'else', 'pakai_langsung'],
+                visual: { icon: '👟', status: 'Sepatu kotor' }
+            },
+            {
+                id: 7,
+                title: "Tugas Sekolah",
+                description: "Jika ada PR, maka kerjakan PR, selain itu main game",
+                scenario: "Pulang sekolah, kamu ingat ada tugas matematika",
+                hint: "Cek agenda sekolah, jika ada PR kerjakan dulu, jika tidak boleh main",
+                solution: ['if_ada_pr', 'kerjakan_pr', 'else', 'main_game'],
+                visual: { icon: '📚', status: 'Ada tugas matematika' }
+            },
+            {
+                id: 8,
+                title: "Wifi Lemot",
+                description: "Jika wifi lemot, maka restart router, selain itu lanjut browsing",
+                scenario: "Internet di rumah jadi lambat saat mau belajar online",
+                hint: "Cek kecepatan internet, jika lambat restart router, jika normal lanjut",
+                solution: ['if_wifi_lemot', 'restart_router', 'else', 'lanjut_browsing'],
+                visual: { icon: '📶', status: 'Wifi lemot' }
+            },
+            {
+                id: 9,
+                title: "Terlambat Sekolah",
+                description: "Jika terlambat, maka naik ojek, selain itu jalan kaki",
+                scenario: "Bangun kesiangan dan sekolah mulai 30 menit lagi",
+                hint: "Lihat waktu, jika terlambat gunakan transportasi cepat, jika tidak jalan kaki",
+                solution: ['if_terlambat', 'naik_ojek', 'else', 'jalan_kaki'],
+                visual: { icon: '⏰', status: 'Terlambat bangun' }
+            },
+            {
+                id: 10,
+                title: "Hujan Deras",
+                description: "Jika hujan deras, maka tunggu reda, selain itu pulang sekarang",
+                scenario: "Pulang sekolah tiba-tiba hujan sangat deras",
+                hint: "Cek intensitas hujan, jika deras tunggu reda, jika gerimis bisa pulang",
+                solution: ['if_hujan_deras', 'tunggu_reda', 'else', 'pulang_sekarang'],
+                visual: { icon: '🌧️', status: 'Hujan sangat deras' }
+            },
+
+            // MENENGAH (11-15): Logika AND/OR
+            {
+                id: 11,
+                title: "Haus dan Dingin",
+                description: "Jika haus DAN dingin, maka minum teh hangat",
+                scenario: "Kamu merasa haus dan di luar sedang dingin",
+                hint: "Periksa dua kondisi: haus DAN dingin, lalu pilih minuman yang tepat",
+                solution: ['if_haus', 'and', 'if_dingin', 'minum_teh_hangat'],
+                visual: { icon: '🥤', status: 'Haus dan dingin' }
+            },
+            {
+                id: 12,
+                title: "Cuaca Panas",
+                description: "Jika cuaca panas, maka pakai topi DAN minum air",
+                scenario: "Mau keluar rumah dan cuaca sangat terik",
+                hint: "Lindungi diri dari panas dengan topi dan jaga hidrasi tubuh",
+                solution: ['if_cuaca_panas', 'pakai_topi', 'and', 'minum_air'],
+                visual: { icon: '☀️', status: 'Cuaca sangat panas' }
+            },
+            {
+                id: 13,
+                title: "Sakit Perut",
+                description: "Jika sakit perut, maka minum obat DAN istirahat",
+                scenario: "Perutmu sakit setelah makan makanan pedas",
+                hint: "Jika tubuh sakit, obati dan beri waktu untuk pulih",
+                solution: ['if_sakit_perut', 'minum_obat', 'and', 'istirahat'],
+                visual: { icon: '🤢', status: 'Sakit perut' }
+            },
+            {
+                id: 14,
+                title: "Buku Hilang",
+                description: "Jika buku hilang, maka cari di tas ATAU cari di kamar",
+                scenario: "Besok ada ulangan tapi buku tidak ketemu",
+                hint: "Jika kehilangan sesuatu, cari di tempat-tempat yang biasa digunakan",
+                solution: ['if_buku_hilang', 'cari_di_tas', 'or', 'cari_di_kamar'],
+                visual: { icon: '📖', status: 'Buku hilang' }
+            },
+            {
+                id: 15,
+                title: "Teman Bertengkar",
+                description: "Jika teman bertengkar, maka damaikan, selain itu main bersama",
+                scenario: "Dua temanmu sedang bertengkar karena masalah sepele",
+                hint: "Jadi penengah yang baik, jika ada konflik bantu selesaikan",
+                solution: ['if_teman_bertengkar', 'damaikan', 'else', 'main_bersama'],
+                visual: { icon: '😠', status: 'Teman bertengkar' }
+            },
+
+            // SULIT (16-20): Kondisi kompleks + multiple actions
+            {
+                id: 16,
+                title: "Orang Tua Marah",
+                description: "Jika orang tua marah, maka minta maaf DAN perbaiki kesalahan",
+                scenario: "Orang tua marah karena kamu lupa mengerjakan tugas rumah",
+                hint: "Jika membuat kesalahan, akui dan berkomitmen memperbaiki",
+                solution: ['if_ortu_marah', 'minta_maaf', 'and', 'perbaiki_kesalahan'],
+                visual: { icon: '😡', status: 'Orang tua marah' }
+            },
+            {
+                id: 17,
+                title: "Ujian Besok",
+                description: "Jika ujian besok, maka belajar malam ini, selain itu istirahat",
+                scenario: "Besok ada ujian akhir semester yang menentukan nilai rapor",
+                hint: "Persiapkan diri dengan baik, jika ada ujian belajar, jika tidak istirahat",
+                solution: ['if_ujian_besok', 'belajar_malam', 'else', 'istirahat'],
+                visual: { icon: '📝', status: 'Ujian besok' }
+            },
+            {
+                id: 18,
+                title: "Alarm Pagi",
+                description: "Jika alarm berbunyi, maka bangun tidur",
+                scenario: "Jam 6 pagi alarm di HP berbunyi keras",
+                hint: "Dengar suara alarm, jika berbunyi maka bangun dari tempat tidur",
+                solution: ['if_alarm_berbunyi', 'bangun_tidur'],
+                visual: { icon: '⏰', status: 'Alarm berbunyi' }
+            },
+            {
+                id: 19,
+                title: "Sampah Penuh",
+                description: "Jika sampah penuh, maka buang sampah",
+                scenario: "Tempat sampah di kamar sudah penuh sampai tumpah",
+                hint: "Lihat tempat sampah, jika sudah penuh maka buang ke tempat sampah besar",
+                solution: ['if_sampah_penuh', 'buang_sampah'],
+                visual: { icon: '🗑️', status: 'Sampah penuh' }
+            },
+            {
+                id: 20,
+                title: "Teman Sedih",
+                description: "Jika teman sedih, maka hibur teman",
+                scenario: "Temanmu terlihat murung dan tidak ceria seperti biasa",
+                hint: "Perhatikan perasaan teman, jika sedih maka berikan dukungan",
+                solution: ['if_teman_sedih', 'hibur_teman'],
+                visual: { icon: '😢', status: 'Teman sedih' }
+            },
+
+            // SANGAT SULIT (21-25): Kondisi sangat kompleks
+            {
+                id: 21,
+                title: "Uang Jajan Habis",
+                description: "Jika uang habis, maka minta ke orang tua",
+                scenario: "Kamu cek dompet dan uang jajan sudah habis",
+                hint: "Periksa dompet, jika kosong maka minta tambahan uang jajan",
+                solution: ['if_uang_habis', 'minta_ortu'],
+                visual: { icon: '💰', status: 'Uang habis' }
+            },
+            {
+                id: 22,
+                title: "Makanan Basi",
+                description: "Jika makanan basi, maka jangan dimakan",
+                scenario: "Ada sisa makanan kemarin di kulkas yang baunya aneh",
+                hint: "Selalu cek kondisi makanan, jika basi jangan dimakan demi kesehatan",
+                solution: ['if_makanan_basi', 'jangan_makan'],
+                visual: { icon: '🤮', status: 'Makanan basi' }
+            },
+            {
+                id: 23,
+                title: "Lupa Kunci",
+                description: "Jika lupa kunci, maka hubungi keluarga",
+                scenario: "Sampai di rumah tapi kunci tertinggal di dalam tas sekolah",
+                hint: "Jika terkunci di luar, minta bantuan keluarga yang punya kunci cadangan",
+                solution: ['if_lupa_kunci', 'hubungi_keluarga'],
+                visual: { icon: '🔑', status: 'Lupa kunci' }
+            },
+            {
+                id: 24,
+                title: "Nilai Jelek",
+                description: "Jika nilai jelek, maka belajar lebih giat",
+                scenario: "Hasil ulangan matematika dapat nilai 60",
+                hint: "Jika prestasi menurun, tingkatkan usaha belajar",
+                solution: ['if_nilai_jelek', 'belajar_giat'],
+                visual: { icon: '📉', status: 'Nilai jelek' }
+            },
+            {
+                id: 25,
+                title: "Komputer Hang",
+                description: "Jika komputer hang, maka restart komputer",
+                scenario: "Sedang mengerjakan tugas tiba-tiba komputer tidak merespon",
+                hint: "Jika sistem tidak merespon, restart untuk mengatasi masalah",
+                solution: ['if_komputer_hang', 'restart_komputer'],
+                visual: { icon: '💻', status: 'Komputer hang' }
+            }
+        ];
+
+        function generateRandomGrid() {
+            const grid = Array(5).fill().map(() => Array(5).fill('.'));
+            grid[0][0] = 'C'; // Character start
+            grid[Math.floor(Math.random() * 5)][4] = 'G'; // Goal
+
+            // Add some random obstacles
+            for (let i = 0; i < 3; i++) {
+                const x = Math.floor(Math.random() * 5);
+                const y = Math.floor(Math.random() * 5);
+                if (grid[x][y] === '.') {
+                    grid[x][y] = 'X';
+                }
+            }
+            return grid;
+        }
+
+        function generateRandomSolution() {
+            const actions = ['move', 'turn', 'jump', 'if'];
+            const solution = [];
+            for (let i = 0; i < Math.floor(Math.random() * 6) + 3; i++) {
+                solution.push(actions[Math.floor(Math.random() * actions.length)]);
+            }
+            return solution;
+        }
+
+        // Data SDK handler
+        const dataHandler = {
+            onDataChanged(data) {
+                gameData = data;
+                updateLevelGrid();
+            }
+        };
+
+        // Element SDK configuration
+        async function onConfigChange(config) {
+            const gameTitle = document.getElementById('gameTitle');
+            if (gameTitle) {
+                gameTitle.textContent = config.game_title || defaultConfig.game_title;
+            }
+
+            // Apply colors
+            document.documentElement.style.setProperty('--primary-color', config.primary_color || defaultConfig.primary_color);
+            document.documentElement.style.setProperty('--surface-color', config.surface_color || defaultConfig.surface_color);
+            document.documentElement.style.setProperty('--text-color', config.text_color || defaultConfig.text_color);
+            document.documentElement.style.setProperty('--bg-color', config.bg_color || defaultConfig.bg_color);
+            document.documentElement.style.setProperty('--secondary-color', config.secondary_color || defaultConfig.secondary_color);
+        }
+
+        const capabilities = {
+            recolorables: [
+                {
+                    get: () => window.elementSdk?.config?.primary_color || defaultConfig.primary_color,
+                    set: (value) => {
+                        if (window.elementSdk) {
+                            window.elementSdk.setConfig({ primary_color: value });
+                        }
+                    }
+                },
+                {
+                    get: () => window.elementSdk?.config?.surface_color || defaultConfig.surface_color,
+                    set: (value) => {
+                        if (window.elementSdk) {
+                            window.elementSdk.setConfig({ surface_color: value });
+                        }
+                    }
+                },
+                {
+                    get: () => window.elementSdk?.config?.text_color || defaultConfig.text_color,
+                    set: (value) => {
+                        if (window.elementSdk) {
+                            window.elementSdk.setConfig({ text_color: value });
+                        }
+                    }
+                },
+                {
+                    get: () => window.elementSdk?.config?.bg_color || defaultConfig.bg_color,
+                    set: (value) => {
+                        if (window.elementSdk) {
+                            window.elementSdk.setConfig({ bg_color: value });
+                        }
+                    }
+                },
+                {
+                    get: () => window.elementSdk?.config?.secondary_color || defaultConfig.secondary_color,
+                    set: (value) => {
+                        if (window.elementSdk) {
+                            window.elementSdk.setConfig({ secondary_color: value });
+                        }
+                    }
+                }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+        };
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["game_title", config.game_title || defaultConfig.game_title],
+                ["welcome_message", config.welcome_message || defaultConfig.welcome_message]
+            ]);
+        }
+
+        // Initialize SDKs
+        async function initializeSDKs() {
+            try {
+                if (window.dataSdk) {
+                    const result = await window.dataSdk.init(dataHandler);
+                    if (!result.isOk) {
+                        console.error("Failed to initialize data SDK");
+                    }
+                }
+
+                if (window.elementSdk) {
+                    await window.elementSdk.init({
+                        defaultConfig,
+                        onConfigChange,
+                        mapToCapabilities: () => capabilities,
+                        mapToEditPanelValues
+                    });
+                }
+            } catch (error) {
+                console.error("SDK initialization error:", error);
+            }
+        }
+
+        // Perbaiki fungsi initializeGame untuk memuat progres dari local storage:
+        function initializeGame() {
+            // Load progress from local storage sebagai fallback
+            if (!window.dataSdk) {
+                const savedProgress = localStorage.getItem('blockCodingProgress');
+                if (savedProgress) {
+                    gameData = JSON.parse(savedProgress);
+                }
+            }
+
+            createLevelGrid();
+            loadLevel(currentLevel);
+            setupEventListeners();
+            setupDragAndDrop();
+        }
+
+        function createLevelGrid() {
+            // Level grid is now handled by modal popup
+            updateCurrentLevelDisplay();
+        }
+
+        function updateLevelGrid() {
+            // Update current level display
+            updateCurrentLevelDisplay();
+        }
+
+        function updateCurrentLevelDisplay() {
+            const currentLevelNum = document.getElementById('currentLevelNum');
+            if (currentLevelNum) {
+                currentLevelNum.textContent = currentLevel;
+            }
+        }
+
+        // Ganti fungsi loadLevel dengan yang ini:
+        function loadLevel(levelNum) {
+            // Periksa apakah level terkunci
+            if (levelNum > 1 && !isLevelCompleted(levelNum - 1)) {
+                showLevelLockedModal(levelNum);
+                playSound('error');
+                return;
+            }
+
+            currentLevel = levelNum;
+            const level = getCurrentLevel();
+
+            document.getElementById('levelTitle').textContent = level.title;
+            document.getElementById('levelDescription').textContent = level.description;
+            document.getElementById('hintText').textContent = level.hint;
+
+            // Update scenario display
+            document.getElementById('scenarioText').textContent = level.scenario;
+            updateScenarioVisual(level);
+
+            // Reset execution log
+            const executionLog = document.getElementById('executionLog');
+            const logContent = document.getElementById('logContent');
+            executionLog.style.display = 'none';
+            logContent.innerHTML = '';
+
+            resetWorkspace();
+            resetHints();
+            updateCurrentLevelDisplay();
+            playSound('click');
+        }
+
+        // Tambahkan fungsi ini untuk menangani level terkunci:
+        function showLevelLockedModal(levelNum) {
+            const modal = document.createElement('div');
+            modal.className = 'hint-modal';
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 2000;
+            `;
+
+            modal.innerHTML = `
+                <div style="
+                    background: white;
+                    padding: 2rem;
+                    border-radius: 16px;
+                    max-width: 400px;
+                    text-align: center;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    margin: 1rem;
+                ">
+                    <h3 style="margin: 0 0 1rem 0; color: #ef4444;">🔒 Level Terkunci</h3>
+                    <p style="margin: 0 0 1rem 0; line-height: 1.5;">
+                        Level ${levelNum} masih terkunci!<br>
+                        Selesaikan Level ${levelNum - 1} terlebih dahulu untuk membuka level ini.
+                    </p>
+                    <button onclick="this.parentElement.parentElement.remove(); playSound('click');" style="
+                        background: #3b82f6;
+                        color: white;
+                        border: none;
+                        padding: 0.75rem 1.5rem;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        font-weight: 500;
+                        margin: 0.25rem;
+                    ">Mengerti</button>
+                    <button onclick="loadLevel(${levelNum - 1}); this.parentElement.parentElement.parentElement.remove(); playSound('click');" style="
+                        background: #10b981;
+                        color: white;
+                        border: none;
+                        padding: 0.75rem 1.5rem;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        font-weight: 500;
+                        margin: 0.25rem;
+                    ">Main Level ${levelNum - 1}</button>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+        }
+
+        function updateScenarioVisual(level) {
+            const visualItem = document.getElementById('visualItem');
+            const visualStatus = document.getElementById('visualStatus');
+
+            // Get visual from level data directly
+            const visual = level.visual || { icon: '🏠', status: 'Siap memulai' };
+            visualItem.textContent = visual.icon;
+            visualStatus.textContent = visual.status;
+        }
+
+        function setupEventListeners() {
+            document.getElementById('runBtn').onclick = () => { playSound('click'); runCode(); };
+            document.getElementById('resetBtn').onclick = () => { playSound('click'); resetWorkspace(); resetHints(); };
+            document.getElementById('hintBtn').onclick = () => { toggleHint(); };
+            document.getElementById('themeToggle').onclick = () => { playSound('click'); toggleTheme(); };
+            document.getElementById('nextLevelBtn').onclick = () => { playSound('click'); nextLevel(); };
+            document.getElementById('levelSelectorBtn').onclick = () => { playSound('click'); openLevelModal(); };
+        }
+
+        // Perbaiki fungsi openLevelModal untuk menampilkan status level dengan benar:
+        function openLevelModal() {
+            const modal = document.getElementById('levelModal');
+            const grid = document.getElementById('levelModalGrid');
+
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= 25; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'level-modal-btn';
+                btn.textContent = i;
+
+                // Tentukan status level
+                const isCompleted = isLevelCompleted(i);
+                const isCurrent = i === currentLevel;
+                const isLocked = i > 1 && !isLevelCompleted(i - 1);
+
+                if (isCurrent) {
+                    btn.style.background = 'var(--primary-color, #3b82f6)';
+                    btn.style.color = 'white';
+                    btn.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.3)';
+                } else if (isCompleted) {
+                    btn.style.background = '#10b981';
+                    btn.style.color = 'white';
+                } else if (isLocked) {
+                    btn.style.background = '#e2e8f0';
+                    btn.style.color = '#94a3b8';
+                    btn.style.cursor = 'not-allowed';
+                    btn.onclick = () => {
+                        playSound('error');
+                        showLevelLockedModal(i);
+                    };
+                } else {
+                    btn.style.background = 'var(--surface-color, #ffffff)';
+                    btn.style.color = 'var(--text-color, #1e293b)';
+                    btn.style.border = '2px solid var(--primary-color, #3b82f6)';
+                    btn.onclick = () => {
+                        playSound('click');
+                        loadLevel(i);
+                        closeLevelModal();
+                    };
+                }
+
+                // Tambahkan event handler untuk level yang tidak terkunci
+                if (!isLocked) {
+                    btn.onclick = () => {
+                        playSound('click');
+                        loadLevel(i);
+                        closeLevelModal();
+                    };
+                }
+
+                grid.appendChild(btn);
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function closeLevelModal() {
+            document.getElementById('levelModal').style.display = 'none';
+        }
+
+        function setupDragAndDrop() {
+            const blocks = document.querySelectorAll('.block');
+            const dropZone = document.getElementById('dropZone');
+
+            blocks.forEach(block => {
+                // Add click to add block functionality
+                block.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const blockType = block.dataset.type;
+                    addBlockToWorkspace(blockType);
+                    playSound('drop');
+
+                    // Visual feedback for click
+                    block.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        block.style.transform = '';
+                    }, 150);
+                });
+
+                // Fix drag and drop for Chrome
+                block.addEventListener('dragstart', handleDragStart);
+                block.addEventListener('dragend', handleDragEnd);
+
+                // Add touch support for mobile
+                block.addEventListener('touchstart', handleTouchStart, { passive: false });
+                block.addEventListener('touchmove', handleTouchMove, { passive: false });
+                block.addEventListener('touchend', handleTouchEnd, { passive: false });
+            });
+
+            dropZone.addEventListener('dragover', handleDragOver);
+            dropZone.addEventListener('drop', handleDrop);
+            dropZone.addEventListener('dragenter', handleDragEnter);
+            dropZone.addEventListener('dragleave', handleDragLeave);
+        }
+
+        // Sound system
+        function playSound(type) {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                let frequency, duration;
+
+                switch (type) {
+                    case 'click':
+                        frequency = 800;
+                        duration = 0.1;
+                        break;
+                    case 'drop':
+                        frequency = 600;
+                        duration = 0.2;
+                        break;
+                    case 'success':
+                        frequency = 1000;
+                        duration = 0.3;
+                        break;
+                    case 'error':
+                        frequency = 300;
+                        duration = 0.2;
+                        break;
+                    default:
+                        frequency = 500;
+                        duration = 0.1;
+                }
+
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                oscillator.type = 'sine';
+
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (error) {
+                // Fallback for browsers that don't support Web Audio API
+                console.log('Sound:', type);
+            }
+        }
+
+        // Touch support for mobile drag and drop
+        let touchItem = null;
+        let touchOffset = { x: 0, y: 0 };
+
+        function handleTouchStart(e) {
+            touchItem = e.target.closest('.block');
+            if (touchItem) {
+                const touch = e.touches[0];
+                const rect = touchItem.getBoundingClientRect();
+                touchOffset.x = touch.clientX - rect.left;
+                touchOffset.y = touch.clientY - rect.top;
+                touchItem.style.position = 'fixed';
+                touchItem.style.zIndex = '1000';
+                touchItem.style.pointerEvents = 'none';
+                playSound('click');
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (touchItem) {
+                e.preventDefault();
+                const touch = e.touches[0];
+                touchItem.style.left = (touch.clientX - touchOffset.x) + 'px';
+                touchItem.style.top = (touch.clientY - touchOffset.y) + 'px';
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (touchItem) {
+                const touch = e.changedTouches[0];
+                const dropZone = document.getElementById('dropZone');
+                const dropRect = dropZone.getBoundingClientRect();
+
+                if (touch.clientX >= dropRect.left && touch.clientX <= dropRect.right &&
+                    touch.clientY >= dropRect.top && touch.clientY <= dropRect.bottom) {
+
+                    const blockType = touchItem.dataset.type;
+                    addBlockToWorkspace(blockType);
+                    playSound('drop');
+                }
+
+                // Reset touch item
+                touchItem.style.position = '';
+                touchItem.style.zIndex = '';
+                touchItem.style.pointerEvents = '';
+                touchItem.style.left = '';
+                touchItem.style.top = '';
+                touchItem = null;
+            }
+        }
+
+        function handleDragStart(e) {
+            e.target.classList.add('dragging');
+            // Chrome compatibility fix
+            e.dataTransfer.effectAllowed = 'copy';
+
+            // Store block type in a global variable as fallback for Chrome
+            window.draggedBlockType = e.target.dataset.type;
+
+            // Set data with Chrome-compatible format
+            try {
+                e.dataTransfer.setData('text/plain', e.target.dataset.type);
+                e.dataTransfer.setData('text/x-block-type', e.target.dataset.type);
+            } catch (error) {
+                console.log('DataTransfer setData failed, using fallback');
+            }
+
+            playSound('click');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'copy';
+            return false;
+        }
+
+        function handleDragEnter(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dropZone = document.getElementById('dropZone');
+            dropZone.classList.add('drag-over');
+            return false;
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dropZone = document.getElementById('dropZone');
+            const rect = dropZone.getBoundingClientRect();
+
+            // Only remove drag-over if mouse is completely outside drop zone
+            if (e.clientX < rect.left || e.clientX > rect.right ||
+                e.clientY < rect.top || e.clientY > rect.bottom) {
+                dropZone.classList.remove('drag-over');
+            }
+            return false;
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const dropZone = document.getElementById('dropZone');
+            dropZone.classList.remove('drag-over');
+
+            let blockType = null;
+
+            // Try to get data from dataTransfer first
+            try {
+                blockType = e.dataTransfer.getData('text/plain') ||
+                    e.dataTransfer.getData('text/x-block-type');
+            } catch (error) {
+                console.log('DataTransfer getData failed');
+            }
+
+            // Fallback to global variable for Chrome compatibility
+            if (!blockType && window.draggedBlockType) {
+                blockType = window.draggedBlockType;
+                window.draggedBlockType = null; // Clear after use
+            }
+
+            if (blockType) {
+                addBlockToWorkspace(blockType);
+                playSound('drop');
+            }
+
+            return false;
+        }
+
+        function addBlockToWorkspace(blockType) {
+            const dropZone = document.getElementById('dropZone');
+
+            // Clear placeholder text
+            if (!dropZone.classList.contains('has-blocks')) {
+                dropZone.innerHTML = '';
+                dropZone.classList.add('has-blocks');
+            }
+
+            // Create dropped block
+            const droppedBlock = document.createElement('div');
+            droppedBlock.className = `dropped-block ${getBlockClass(blockType)}`;
+            droppedBlock.innerHTML = getBlockContent(blockType) + '<button class="delete-btn" onclick="removeBlock(this)">×</button>';
+            droppedBlock.dataset.type = blockType;
+
+            dropZone.appendChild(droppedBlock);
+            droppedBlocks.push(blockType);
+        }
+
+        function getBlockClass(blockType) {
+            if (['if', 'else'].includes(blockType)) return 'condition';
+            if (['move', 'turn', 'jump'].includes(blockType)) return 'action';
+            if (['counter', 'repeat'].includes(blockType)) return 'variable';
+            return '';
+        }
+
+        function getBlockContent(blockType) {
+            const blockMap = {
+                // Kondisi
+                'if_lampu_mati': '<span>💡</span> Jika lampu mati',
+                'if_hujan': '<span>🌧️</span> Jika hujan',
+                'if_lapar': '<span>😋</span> Jika lapar',
+                'if_pintu_terkunci': '<span>🔒</span> Jika pintu terkunci',
+                'if_baterai_habis': '<span>🔋</span> Jika baterai habis',
+                'if_haus': '<span>🥤</span> Jika haus',
+                'if_dingin': '<span>🥶</span> Jika dingin',
+                'if_sepatu_kotor': '<span>👟</span> Jika sepatu kotor',
+                'if_alarm_berbunyi': '<span>⏰</span> Jika alarm berbunyi',
+                'if_sampah_penuh': '<span>🗑️</span> Jika sampah penuh',
+                'if_ada_pr': '<span>📚</span> Jika ada PR',
+                'if_cuaca_panas': '<span>☀️</span> Jika cuaca panas',
+                'if_uang_habis': '<span>💰</span> Jika uang habis',
+                'if_buku_hilang': '<span>📖</span> Jika buku hilang',
+                'if_sakit_perut': '<span>🤢</span> Jika sakit perut',
+                'if_wifi_lemot': '<span>📶</span> Jika wifi lemot',
+                'if_makanan_basi': '<span>🤮</span> Jika makanan basi',
+                'if_terlambat': '<span>⏰</span> Jika terlambat',
+                'if_lupa_kunci': '<span>🔑</span> Jika lupa kunci',
+                'if_hujan_deras': '<span>🌧️</span> Jika hujan deras',
+                'if_nilai_jelek': '<span>📉</span> Jika nilai jelek',
+                'if_teman_bertengkar': '<span>😠</span> Jika teman bertengkar',
+                'if_komputer_hang': '<span>💻</span> Jika komputer hang',
+                'if_ortu_marah': '<span>😡</span> Jika orang tua marah',
+                'if_ujian_besok': '<span>📝</span> Jika ujian besok',
+                'if_teman_sedih': '<span>😢</span> Jika teman sedih',
+                'else': '<span>🔄</span> Selain itu...',
+
+                // Aksi
+                'nyalakan_lampu': '<span>💡</span> Nyalakan lampu',
+                'bawa_payung': '<span>☂️</span> Bawa payung',
+                'makan_siang': '<span>🍽️</span> Makan siang',
+                'gunakan_kunci': '<span>🔑</span> Gunakan kunci',
+                'charge_hp': '<span>🔌</span> Charge HP',
+                'minum_teh_hangat': '<span>🍵</span> Minum teh hangat',
+                'cuci_sepatu': '<span>🧽</span> Cuci sepatu',
+                'pakai_langsung': '<span>👟</span> Pakai langsung',
+                'bangun_tidur': '<span>🛏️</span> Bangun tidur',
+                'buang_sampah': '<span>🗑️</span> Buang sampah',
+                'hibur_teman': '<span>🤗</span> Hibur teman',
+                'kerjakan_pr': '<span>✏️</span> Kerjakan PR',
+                'main_game': '<span>🎮</span> Main game',
+                'pakai_topi': '<span>👒</span> Pakai topi',
+                'minum_air': '<span>💧</span> Minum air',
+                'minta_ortu': '<span>👨‍👩‍👧‍👦</span> Minta ke orang tua',
+                'cari_di_tas': '<span>🎒</span> Cari di tas',
+                'cari_di_kamar': '<span>🏠</span> Cari di kamar',
+                'minum_obat': '<span>💊</span> Minum obat',
+                'istirahat': '<span>😴</span> Istirahat',
+                'restart_router': '<span>🔄</span> Restart router',
+                'lanjut_browsing': '<span>🌐</span> Lanjut browsing',
+                'jangan_makan': '<span>🚫</span> Jangan dimakan',
+                'naik_ojek': '<span>🏍️</span> Naik ojek',
+                'jalan_kaki': '<span>🚶</span> Jalan kaki',
+                'hubungi_keluarga': '<span>📞</span> Hubungi keluarga',
+                'tunggu_reda': '<span>⏳</span> Tunggu reda',
+                'pulang_sekarang': '<span>🏃</span> Pulang sekarang',
+                'belajar_giat': '<span>📚</span> Belajar lebih giat',
+                'damaikan': '<span>🤝</span> Damaikan',
+                'main_bersama': '<span>🎉</span> Main bersama',
+                'restart_komputer': '<span>🔄</span> Restart komputer',
+                'minta_maaf': '<span>🙏</span> Minta maaf',
+                'perbaiki_kesalahan': '<span>✅</span> Perbaiki kesalahan',
+                'belajar_malam': '<span>📖</span> Belajar malam ini',
+
+                // Logika
+                'and': '<span>➕</span> DAN',
+                'or': '<span>🔀</span> ATAU',
+                'not': '<span>❌</span> TIDAK'
+            };
+            return blockMap[blockType] || blockType;
+        }
+
+        function removeBlock(btn) {
+            const block = btn.parentElement;
+            const index = Array.from(block.parentElement.children).indexOf(block);
+            droppedBlocks.splice(index, 1);
+            block.remove();
+
+            const dropZone = document.getElementById('dropZone');
+            if (dropZone.children.length === 0) {
+                resetWorkspace();
+            }
+        }
+
+        function resetWorkspace() {
+            const dropZone = document.getElementById('dropZone');
+            dropZone.classList.remove('has-blocks');
+            dropZone.innerHTML = `
+                <div style="text-align: center; color: #64748b;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">🎯</div>
+                    <div style="font-size: 1.2rem; margin-bottom: 0.5rem;">Seret atau klik blok kode</div>
+                    <div style="font-size: 0.9rem;">Susun blok untuk menyelesaikan tantangan</div>
+                </div>
+            `;
+            droppedBlocks = [];
+        }
+
+        async function runCode() {
+            if (isRunning || droppedBlocks.length === 0) return;
+
+            isRunning = true;
+            const runBtn = document.getElementById('runBtn');
+            runBtn.classList.add('loading');
+            runBtn.innerHTML = '<span>⏳</span><span>Menjalankan...</span>';
+
+            const success = await executeBlocks();
+
+            if (success) {
+                await completeLevel();
+            }
+
+            isRunning = false;
+            runBtn.classList.remove('loading');
+            runBtn.innerHTML = '<span>▶️</span><span>Jalankan</span>';
+        }
+
+        async function executeBlocks() {
+            const executionLog = document.getElementById('executionLog');
+            const logContent = document.getElementById('logContent');
+
+            executionLog.style.display = 'block';
+            logContent.innerHTML = '';
+
+            const level = getCurrentLevel();
+            let isCorrectSolution = true;
+            let correctSteps = 0;
+
+            // Eksekusi setiap blok dan tandai benar/salah
+            for (let i = 0; i < droppedBlocks.length; i++) {
+                const block = droppedBlocks[i];
+                await new Promise(resolve => setTimeout(resolve, 800));
+
+                const logItem = document.createElement('div');
+
+                // Periksa apakah blok ini benar pada posisi ini
+                const isCorrectBlock = i < level.solution.length && block === level.solution[i];
+
+                if (isCorrectBlock) {
+                    logItem.className = 'log-item success';
+                    correctSteps++;
+
+                    if (block.startsWith('if_')) {
+                        logItem.textContent = `✅ Memeriksa kondisi: ${getBlockContent(block).replace(/<[^>]*>/g, '')}`;
+                        playSound('success');
+                    } else if (block === 'else') {
+                        logItem.textContent = `✅ Menjalankan alternatif...`;
+                        playSound('click');
+                    } else if (block === 'and') {
+                        logItem.textContent = `✅ Operator logika: DAN`;
+                        playSound('click');
+                    } else if (block === 'or') {
+                        logItem.textContent = `✅ Operator logika: ATAU`;
+                        playSound('click');
+                    } else {
+                        logItem.textContent = `✅ ${getBlockContent(block).replace(/<[^>]*>/g, '')}`;
+                        updateScenarioResult(block);
+                        playSound('success');
+                    }
+                } else {
+                    logItem.className = 'log-item error';
+                    isCorrectSolution = false;
+
+                    if (block.startsWith('if_')) {
+                        logItem.textContent = `❌ Kondisi salah: ${getBlockContent(block).replace(/<[^>]*>/g, '')}`;
+                        playSound('error');
+                    } else if (block === 'else') {
+                        logItem.textContent = `❌ Alternatif tidak tepat...`;
+                        playSound('error');
+                    } else if (block === 'and') {
+                        logItem.textContent = `❌ Operator DAN tidak tepat`;
+                        playSound('error');
+                    } else if (block === 'or') {
+                        logItem.textContent = `❌ Operator ATAU tidak tepat`;
+                        playSound('error');
+                    } else {
+                        logItem.textContent = `❌ Aksi salah: ${getBlockContent(block).replace(/<[^>]*>/g, '')}`;
+                        playSound('error');
+                    }
+                }
+
+                logContent.appendChild(logItem);
+                logContent.scrollTop = logContent.scrollHeight;
+            }
+
+            // Periksa apakah jumlah blok sesuai
+            if (droppedBlocks.length !== level.solution.length) {
+                isCorrectSolution = false;
+            }
+
+            // Tampilkan hasil akhir
+            const resultItem = document.createElement('div');
+            if (isCorrectSolution) {
+                resultItem.className = 'log-item success';
+                resultItem.textContent = '🎉 Selamat! Solusi benar dan lengkap!';
+                playSound('success');
+            } else {
+                resultItem.className = 'log-item error';
+                resultItem.textContent = `❌ Solusi belum tepat. Benar: ${correctSteps}/${level.solution.length} langkah`;
+                playSound('error');
+            }
+            logContent.appendChild(resultItem);
+
+            return isCorrectSolution;
+        }
+
+        function validateSolution(userBlocks, correctSolution) {
+            // Periksa apakah panjang sama
+            if (userBlocks.length !== correctSolution.length) {
+                return false;
+            }
+
+            // Periksa apakah setiap blok sesuai dengan urutan yang benar
+            for (let i = 0; i < userBlocks.length; i++) {
+                if (userBlocks[i] !== correctSolution[i]) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        function evaluateCondition(condition) {
+            const level = getCurrentLevel();
+
+            // Hanya benar jika kondisi ini ada dalam solusi yang benar
+            return level.solution.includes(condition);
+        }
+
+        function executeAction(action) {
+            const level = getCurrentLevel();
+
+            // Hanya benar jika aksi ini ada dalam solusi yang benar
+            return level.solution.includes(action);
+        }
+
+        function updateScenarioResult(action) {
+            const visualItem = document.getElementById('visualItem');
+            const visualStatus = document.getElementById('visualStatus');
+
+            // Update visual based on action
+            const resultMap = {
+                'nyalakan_lampu': { icon: '💡', status: 'Lampu menyala terang!' },
+                'bawa_payung': { icon: '☂️', status: 'Terlindung dari hujan!' },
+                'makan_siang': { icon: '🍽️', status: 'Perut kenyang!' },
+                'gunakan_kunci': { icon: '🔓', status: 'Pintu terbuka!' },
+                'charge_hp': { icon: '🔋', status: 'HP sedang mengisi!' },
+                'minum_teh_hangat': { icon: '🍵', status: 'Badan hangat!' },
+                'cuci_sepatu': { icon: '✨', status: 'Sepatu bersih!' },
+                'pakai_langsung': { icon: '👟', status: 'Siap berangkat!' },
+                'bangun_tidur': { icon: '😊', status: 'Bangun segar!' },
+                'buang_sampah': { icon: '✅', status: 'Kamar bersih!' },
+                'hibur_teman': { icon: '😊', status: 'Teman jadi senang!' },
+                'kerjakan_pr': { icon: '✅', status: 'PR selesai!' },
+                'main_game': { icon: '🎮', status: 'Waktunya bermain!' },
+                'pakai_topi': { icon: '👒', status: 'Terlindung dari panas!' },
+                'minum_air': { icon: '💧', status: 'Tubuh terhidrasi!' },
+                'minta_ortu': { icon: '💰', status: 'Dapat uang jajan!' },
+                'cari_di_tas': { icon: '🎒', status: 'Mencari di tas...' },
+                'cari_di_kamar': { icon: '📖', status: 'Buku ketemu!' },
+                'minum_obat': { icon: '💊', status: 'Minum obat...' },
+                'istirahat': { icon: '😌', status: 'Perut membaik!' },
+                'restart_router': { icon: '📶', status: 'Internet cepat lagi!' },
+                'lanjut_browsing': { icon: '🌐', status: 'Browsing lancar!' },
+                'jangan_makan': { icon: '✅', status: 'Terhindar dari sakit!' },
+                'naik_ojek': { icon: '🏍️', status: 'Sampai tepat waktu!' },
+                'jalan_kaki': { icon: '🚶', status: 'Jalan santai!' },
+                'hubungi_keluarga': { icon: '📞', status: 'Keluarga datang!' },
+                'tunggu_reda': { icon: '⏳', status: 'Menunggu reda...' },
+                'pulang_sekarang': { icon: '🏃', status: 'Pulang dengan aman!' },
+                'belajar_giat': { icon: '📚', status: 'Nilai meningkat!' },
+                'damaikan': { icon: '🤝', status: 'Teman rukun lagi!' },
+                'main_bersama': { icon: '🎉', status: 'Bermain bersama!' },
+                'restart_komputer': { icon: '💻', status: 'Komputer normal!' },
+                'minta_maaf': { icon: '🙏', status: 'Meminta maaf...' },
+                'perbaiki_kesalahan': { icon: '✅', status: 'Orang tua memaafkan!' },
+                'belajar_malam': { icon: '📖', status: 'Siap ujian!' }
+            };
+
+            const result = resultMap[action];
+            if (result) {
+                visualItem.textContent = result.icon;
+                visualStatus.textContent = result.status;
+            }
+        }
+
+        // Perbaiki fungsi completeLevel untuk memastikan progres tersimpan dengan benar:
+        async function completeLevel() {
+            const stars = calculateStars();
+
+            // Save progress
+            if (window.dataSdk) {
+                const existingRecord = gameData.find(d => d.level === currentLevel);
+                if (existingRecord) {
+                    // Update existing record
+                    existingRecord.completed = true;
+                    existingRecord.stars = Math.max(existingRecord.stars, stars);
+                    existingRecord.timestamp = new Date().toISOString();
+                    await window.dataSdk.update(existingRecord);
+                } else {
+                    // Create new record
+                    const newRecord = {
+                        level: currentLevel,
+                        completed: true,
+                        stars: stars,
+                        timestamp: new Date().toISOString()
+                    };
+                    await window.dataSdk.create(newRecord);
+                    gameData.push(newRecord);
+                }
+            } else {
+                // Fallback untuk local storage jika SDK tidak tersedia
+                const progress = JSON.parse(localStorage.getItem('blockCodingProgress') || '[]');
+                const existingIndex = progress.findIndex(p => p.level === currentLevel);
+
+                if (existingIndex >= 0) {
+                    progress[existingIndex] = {
+                        level: currentLevel,
+                        completed: true,
+                        stars: Math.max(progress[existingIndex].stars, stars),
+                        timestamp: new Date().toISOString()
+                    };
+                } else {
+                    progress.push({
+                        level: currentLevel,
+                        completed: true,
+                        stars: stars,
+                        timestamp: new Date().toISOString()
+                    });
+                }
+
+                localStorage.setItem('blockCodingProgress', JSON.stringify(progress));
+                gameData = progress;
+            }
+
+            showSuccessModal(stars);
+        }
+
+        function calculateStars() {
+            const level = getCurrentLevel();
+            const efficiency = droppedBlocks.length / level.solution.length;
+
+            if (efficiency <= 1) return 3;
+            if (efficiency <= 1.5) return 2;
+            return 1;
+        }
+
+        function showSuccessModal(stars) {
+            const modal = document.getElementById('successModal');
+            const starsDisplay = document.getElementById('starsDisplay');
+            const efficiencyText = document.getElementById('efficiencyText');
+            const executionTime = document.getElementById('executionTime');
+            const accuracyText = document.getElementById('accuracyText');
+
+            // Update stars with animation
+            const starElements = starsDisplay.querySelectorAll('.star');
+            starElements.forEach((star, index) => {
+                if (index < stars) {
+                    star.textContent = '⭐';
+                    star.style.color = '#ffd700';
+                } else {
+                    star.textContent = '☆';
+                    star.style.color = 'rgba(255,255,255,0.5)';
+                }
+            });
+
+            // Calculate and display stats
+            const level = getCurrentLevel();
+            const efficiency = Math.round((level.solution.length / droppedBlocks.length) * 100);
+            const executionTimeMs = (droppedBlocks.length * 0.8).toFixed(1);
+
+            efficiencyText.textContent = `${efficiency}%`;
+            executionTime.textContent = `${executionTimeMs}s`;
+            accuracyText.textContent = stars === 3 ? 'Perfect!' : stars === 2 ? 'Great!' : 'Good!';
+
+            // Create confetti effect
+            createConfetti('confettiContainer');
+
+            modal.style.display = 'flex';
+        }
+
+        function createConfetti(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            const colors = ['#ffd700', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57'];
+
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 3 + 's';
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                container.appendChild(confetti);
+            }
+
+            // Remove confetti after animation
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+
+        function nextLevel() {
+            document.getElementById('successModal').style.display = 'none';
+
+            // Reset execution log
+            const executionLog = document.getElementById('executionLog');
+            const logContent = document.getElementById('logContent');
+            executionLog.style.display = 'none';
+            logContent.innerHTML = '';
+
+            if (currentLevel < 25) {
+                loadLevel(currentLevel + 1);
+            } else {
+                // Show completion modal for finishing all levels
+                showCompletionModal();
+            }
+        }
+
+        function showCompletionModal() {
+            const modal = document.getElementById('completionModal');
+            const totalStarsElement = document.getElementById('totalStarsAchievement');
+
+            // Calculate total stars earned
+            let totalStars = 0;
+            gameData.forEach(record => {
+                if (record.completed) {
+                    totalStars += record.stars || 0;
+                }
+            });
+
+            totalStarsElement.textContent = totalStars;
+
+            // Create massive confetti effect
+            createConfetti('completionConfetti');
+
+            modal.style.display = 'flex';
+            playSound('success');
+        }
+
+        function closeCompletionModal() {
+            document.getElementById('completionModal').style.display = 'none';
+        }
+
+        // Hint system with 3 chances
+        let hintCount = 0;
+        const maxHints = 3;
+
+        function toggleHint() {
+            if (hintCount >= maxHints) {
+                showHintModal('Maaf, kamu sudah menggunakan semua petunjuk untuk level ini! 😅', 'Coba selesaikan sendiri atau reset level untuk petunjuk baru.');
+                return;
+            }
+
+            hintCount++;
+            const level = getCurrentLevel();
+            const remainingHints = maxHints - hintCount;
+
+            let hintMessage = level.hint;
+            if (hintCount === 2) {
+                hintMessage += `\n\nSolusi: ${level.solution.map(s => getBlockContent(s).replace(/<[^>]*>/g, '')).join(' → ')}`;
+            }
+
+            showHintModal(
+                `💡 Petunjuk ${hintCount}/3`,
+                hintMessage,
+                remainingHints > 0 ? `Sisa petunjuk: ${remainingHints}` : 'Ini petunjuk terakhir!'
+            );
+        }
+
+        function showHintModal(title, message, footer = '') {
+            const modal = document.createElement('div');
+            modal.className = 'hint-modal';
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 2000;
+            `;
+
+            modal.innerHTML = `
+                <div style="
+                    background: white;
+                    padding: 2rem;
+                    border-radius: 16px;
+                    max-width: 400px;
+                    text-align: center;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    margin: 1rem;
+                ">
+                    <h3 style="margin: 0 0 1rem 0; color: #f59e0b;">${title}</h3>
+                    <p style="margin: 0 0 1rem 0; line-height: 1.5; white-space: pre-line;">${message}</p>
+                    ${footer ? `<p style="margin: 0 0 1rem 0; font-size: 0.9rem; color: #64748b;">${footer}</p>` : ''}
+                    <button onclick="this.parentElement.parentElement.remove(); playSound('click');" style="
+                        background: #3b82f6;
+                        color: white;
+                        border: none;
+                        padding: 0.75rem 1.5rem;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        font-weight: 500;
+                    ">Mengerti!</button>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+            playSound('click');
+        }
+
+        function resetHints() {
+            hintCount = 0;
+        }
+
+        function toggleTheme() {
+            const app = document.getElementById('app');
+            const themeIcon = document.getElementById('themeIcon');
+
+            app.classList.toggle('dark-mode');
+            themeIcon.textContent = app.classList.contains('dark-mode') ? '☀️' : '🌙';
+        }
+
+        // Ganti fungsi isLevelCompleted dengan yang ini:
+        function isLevelCompleted(levelNum) {
+            const record = gameData.find(d => d.level === levelNum);
+            return record ? record.completed : false;
+        }
+
+
+
+        // Initialize levels (tidak perlu shuffle)
+        function initializeLevels() {
+            // Levels sudah terurut berdasarkan tingkat kesulitan
+        }
+
+        // Get current level (tidak menggunakan shuffle untuk konsistensi)
+        function getCurrentLevel() {
+            return levels.find(level => level.id === currentLevel) || levels[0];
+        }
+
+        // Initialize everything
+        document.addEventListener('DOMContentLoaded', async () => {
+            await initializeSDKs();
+            initializeLevels();
+            initializeGame();
+        });
+    </script>
+    <script>(function () { function c() { var b = a.contentDocument || a.contentWindow.document; if (b) { var d = b.createElement('script'); d.innerHTML = "window.__CF$cv$params={r:'9992cdd981d6b596',t:'MTc2MjI0NTYwMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);"; b.getElementsByTagName('head')[0].appendChild(d) } } if (document.body) { var a = document.createElement('iframe'); a.height = 1; a.width = 1; a.style.position = 'absolute'; a.style.top = 0; a.style.left = 0; a.style.border = 'none'; a.style.visibility = 'hidden'; document.body.appendChild(a); if ('loading' !== document.readyState) c(); else if (window.addEventListener) document.addEventListener('DOMContentLoaded', c); else { var e = document.onreadystatechange || function () { }; document.onreadystatechange = function (b) { e(b); 'loading' !== document.readyState && (document.onreadystatechange = e, c()) } } } })();</script>
+</body>
+
+</html>
